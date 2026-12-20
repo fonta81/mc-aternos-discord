@@ -196,3 +196,167 @@ class StartAndWaitTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertTrue(server.wss_obj.closed)
         ping.assert_not_awaited()
+
+
+class FakeAuthor:
+    def __init__(self, name, is_bot=False):
+        self.name = name
+        self.bot = is_bot
+
+    def __str__(self):
+        return self.name
+
+
+class FakeMessage:
+    def __init__(self, content, author="Alice#1234", channel_name="bot-cmnds", is_bot=False):
+        self.content = content
+        self.author = FakeAuthor(author, is_bot)
+        self.channel = SimpleNamespace(name=channel_name, send=AsyncMock())
+
+
+class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
+    def make_config(self):
+        return bot.Config(
+            discord_token="token",
+            aternos_username="user",
+            aternos_password="pass",
+            server_name="mi-servidor.aternos.me",
+        )
+
+    def make_bot(self):
+        return bot.AternosDiscordBot(self.make_config())
+
+    async def test_bot_enables_message_content_intent(self):
+        discord_bot = self.make_bot()
+
+        self.assertTrue(discord_bot.intents.message_content)
+        self.assertTrue(discord_bot.intents.messages)
+
+    async def test_create_aternos_server_logs_in_and_selects_server(self):
+        server = SimpleNamespace(
+            domain="mi-servidor.aternos.me", fetch=Mock()
+        )
+        fake_client = SimpleNamespace(
+            login=Mock(),
+            account=SimpleNamespace(list_servers=lambda: [server]),
+        )
+
+        with patch.object(bot, "Client", return_value=fake_client):
+            result = bot.create_aternos_server(self.make_config())
+
+        self.assertIs(result, server)
+        fake_client.login.assert_called_once_with("user", "pass")
+
+    async def test_get_server_caches_selected_server(self):
+        discord_bot = self.make_bot()
+        server = object()
+        factory = Mock(return_value=server)
+
+        with patch.object(bot, "create_aternos_server", factory):
+            first = await discord_bot.get_server()
+            second = await discord_bot.get_server()
+
+        self.assertIs(first, server)
+        self.assertIs(second, server)
+        factory.assert_called_once_with(discord_bot.config)
+
+    async def test_hello_command_replies_in_configured_channel(self):
+        discord_bot = self.make_bot()
+        message = FakeMessage("?hello")
+
+        await discord_bot.on_message(message)
+
+        message.channel.send.assert_awaited_once_with("Hello Alice!")
+
+    async def test_ignores_bots_other_channels_and_dms(self):
+        discord_bot = self.make_bot()
+        bot_message = FakeMessage("?hello", is_bot=True)
+        other_channel = FakeMessage("?hello", channel_name="general")
+        dm = FakeMessage("?hello")
+        dm.channel = SimpleNamespace(send=AsyncMock())
+
+        for message in (bot_message, other_channel, dm):
+            await discord_bot.on_message(message)
+
+        for message in (bot_message, other_channel, dm):
+            message.channel.send.assert_not_awaited()
+
+    async def test_start_command_announces_when_online(self):
+        discord_bot = self.make_bot()
+        server = SimpleNamespace(address="mi-servidor.aternos.me:25565")
+        message = FakeMessage("?server_start")
+        start_wait = AsyncMock(return_value=True)
+
+        with patch.object(bot, "create_aternos_server", return_value=server):
+            with patch.object(bot, "start_and_wait", start_wait):
+                await discord_bot.on_message(message)
+
+        texts = [call.args[0] for call in message.channel.send.await_args_list]
+        self.assertTrue(any("Iniciando" in text for text in texts))
+        self.assertTrue(
+            any("mi-servidor.aternos.me:25565" in text for text in texts)
+        )
+
+    async def test_start_command_reports_timeout(self):
+        discord_bot = self.make_bot()
+        server = SimpleNamespace(address="mi-servidor.aternos.me:25565")
+        message = FakeMessage("?server_start")
+
+        with patch.object(bot, "create_aternos_server", return_value=server):
+            with patch.object(
+                bot, "start_and_wait", AsyncMock(return_value=False)
+            ):
+                await discord_bot.on_message(message)
+
+        texts = " ".join(
+            call.args[0] for call in message.channel.send.await_args_list
+        )
+        self.assertIn("no estuvo en línea", texts.lower())
+
+    async def test_start_command_reports_error(self):
+        discord_bot = self.make_bot()
+        message = FakeMessage("?server_start")
+
+        with patch.object(
+            bot, "create_aternos_server", side_effect=RuntimeError("boom")
+        ):
+            await discord_bot.on_message(message)
+
+        texts = " ".join(
+            call.args[0] for call in message.channel.send.await_args_list
+        )
+        self.assertIn("boom", texts)
+
+    async def test_second_command_reports_operation_in_progress(self):
+        discord_bot = self.make_bot()
+        message = FakeMessage("?server_start")
+
+        async with discord_bot._operation_lock:
+            await discord_bot.on_message(message)
+
+        message.channel.send.assert_awaited_once()
+        self.assertIn(
+            "operación en curso",
+            message.channel.send.await_args.args[0].lower(),
+        )
+
+    async def test_stop_command_stops_server(self):
+        discord_bot = self.make_bot()
+        server = SimpleNamespace(stop=Mock())
+        message = FakeMessage("?server_stop")
+
+        with patch.object(bot, "create_aternos_server", return_value=server):
+            await discord_bot.on_message(message)
+
+        server.stop.assert_called_once()
+        texts = " ".join(
+            call.args[0] for call in message.channel.send.await_args_list
+        )
+        self.assertIn("detenido", texts.lower())
+
+    async def test_main_fails_cleanly_without_env(self):
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(SystemExit) as ctx:
+                bot.main()
+
+        self.assertIn("DISCORD_TOKEN", str(ctx.exception))

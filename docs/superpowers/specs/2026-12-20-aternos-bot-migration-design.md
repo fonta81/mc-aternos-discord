@@ -27,9 +27,10 @@ El bot permite a un grupo de amigos iniciar y detener su servidor de Minecraft e
 
 ## Restricciones
 
-- Python moderno (runtime actualizado a 3.12).
+- Python 3.11 en `runtime.txt`: `python-aternos 3.0.6` fija `lxml==4.9.2` y `websockets==11.0.3`, que tienen wheels/API compatibles con 3.11 pero no con 3.12+.
 - Discord exige activar **Message Content Intent** en el portal de desarrolladores; el bot debe declararlo en `Intents`.
 - El deploy se hará por `Procfile` y configuración estándar; Heroku queda fuera.
+- `python-aternos 3.0.6` no expone el nombre visible del servidor: la selección se hace comparando el dominio (`server.domain`, p. ej. `mi-servidor.aternos.me`) con `ATERNOS_SERVER_NAME` después de `fetch()`.
 - No hay credenciales reales para probar contra Discord/Aternos en esta máquina; la verificación será sintáctica/importación y el README dejará claro cómo probar en vivo.
 
 ## Enfoques considerados
@@ -41,12 +42,12 @@ El bot permite a un grupo de amigos iniciar y detener su servidor de Minecraft e
 ## Diseño (enfoque A)
 
 - **Archivo único**: `aternos_server_bot.py` conserva la estructura de evento `on_message`, pero con `discord.Client(intents=...)` donde `intents = discord.Intents.default()` + `intents.message_content = True`.
-- **Configuración por entorno**: `DISCORD_TOKEN`, `ATERNOS_USERNAME`, `ATERNOS_PASSWORD`, `ATERNOS_SERVER_NAME` (o `ATERNOS_ADDRESS` para el ping) y `CHANNEL_NAME` opcional con valor por defecto `bot-cmnds`. Si falta algo obligatorio, el bot falla con un mensaje claro al iniciar.
-- **Aternos**: crear el cliente con la API actual de `python-aternos` (verificando nombres exactos al instalar la versión vigente), iniciar sesión, seleccionar el servidor por nombre en vez de por índice `0`, y ejecutar las operaciones síncronas de login/`start`/`stop` dentro de `asyncio.to_thread` para no bloquear el loop.
+- **Configuración por entorno**: `DISCORD_TOKEN`, `ATERNOS_USERNAME`, `ATERNOS_PASSWORD`, `ATERNOS_SERVER_NAME` (dominio, p. ej. `mi-servidor.aternos.me`), más opcionales `CHANNEL_NAME` (`bot-cmnds`), `START_TIMEOUT_SECONDS` (600), `STATUS_POLL_INTERVAL_SECONDS` (5) y `PING_TIMEOUT_SECONDS` (5). Si falta algo obligatorio o hay un valor inválido, el bot falla con un mensaje claro al iniciar.
+- **Aternos**: crear el cliente con la API de `python-aternos 3.0.6` (`Client()`, `login()`, `account.list_servers()`, `server.fetch()`), seleccionar el servidor por dominio en vez de por índice `0`, usar `server.address` para el ping, y ejecutar login/selección/`start`/`stop` dentro de `asyncio.to_thread` para no bloquear el loop. Para confirmar el arranque en cola, abrir el websocket `server.wss(autoconfirm=True)` antes de `start()` y cerrarlo al terminar.
 - **Comandos**: `?hello`, `?server_start`, `?server_stop`, solo en el canal configurado. Respuestas de éxito/error claras; si el servidor no aparece o no llega a estar online, se informa en vez de quedar en un `while True` infinito.
 - **Sondeo**: usar `mcstatus` async con timeout (p. ej. `JavaServer.lookup(...).async_status()`) y un límite de intentos/tiempo configurable; si se agota, enviar mensaje de error.
 - **Dependencias y despliegue**:
-  - `discord.py` 2.x, `python-aternos` 2.x, `mcstatus` actual y Python 3.12 en `runtime.txt`.
+  - `discord.py>=2.7,<3`, `python-aternos==3.0.6`, `mcstatus>=15,<16` y Python 3.11 en `runtime.txt`.
   - `Procfile`: `worker: python aternos_server_bot.py`.
   - Eliminar el botón/app de Heroku y documentar deploy en Railway/Render/VPS con variables de entorno.
 - **README**: actualizar configuración, variables de entorno, requisito del Message Content Intent, comandos y notas de uso.

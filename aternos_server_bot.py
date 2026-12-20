@@ -3,10 +3,13 @@
 import asyncio
 import logging
 import math
+import os
 from dataclasses import dataclass
 from typing import Mapping
 
+import discord
 from mcstatus import JavaServer
+from python_aternos import Client
 
 logger = logging.getLogger(__name__)
 
@@ -156,3 +159,121 @@ async def start_and_wait(
         return False
     finally:
         await wss.close()
+
+
+def create_aternos_server(config: Config):
+    """Inicia sesión en Aternos y devuelve el servidor configurado."""
+    client = Client()
+    client.login(config.aternos_username, config.aternos_password)
+    return find_server(client, config.server_name)
+
+
+class AternosDiscordBot(discord.Client):
+    """Cliente de Discord con los comandos de control de Aternos."""
+
+    def __init__(self, config: Config):
+        intents = discord.Intents.default()
+        intents.message_content = True
+        super().__init__(intents=intents)
+        self.config = config
+        self._aternos_server = None
+        self._operation_lock = asyncio.Lock()
+
+    async def get_server(self):
+        if self._aternos_server is None:
+            self._aternos_server = await asyncio.to_thread(
+                create_aternos_server, self.config
+            )
+        return self._aternos_server
+
+    async def on_ready(self):
+        logger.info("Bot conectado como %s", self.user)
+
+    async def on_message(self, message):
+        if message.author.bot or message.author == self.user:
+            return
+
+        channel_name = getattr(message.channel, "name", None)
+        if channel_name != self.config.channel_name:
+            return
+
+        username = str(message.author).split("#")[0]
+        content = message.content.strip().lower()
+        logger.info("%s: %s (%s)", username, message.content, channel_name)
+
+        if content == "?hello":
+            await message.channel.send(f"Hello {username}!")
+        elif content == "?server_start":
+            await self._handle_start(message)
+        elif content == "?server_stop":
+            await self._handle_stop(message)
+
+    async def _handle_start(self, message):
+        if self._operation_lock.locked():
+            await message.channel.send("Ya hay una operación en curso.")
+            return
+        await self._operation_lock.acquire()
+        try:
+            await message.channel.send("Iniciando servidor de Aternos...")
+            server = await self.get_server()
+            online = await start_and_wait(
+                server,
+                server.address,
+                timeout=self.config.start_timeout,
+                poll_interval=self.config.poll_interval,
+                ping_timeout=self.config.ping_timeout,
+            )
+            if online:
+                await message.channel.send(
+                    "¡El servidor está en línea! Puedes entrar en "
+                    f"{server.address} (puede tardar 2-3 minutos en "
+                    "aceptar conexiones)."
+                )
+            else:
+                await message.channel.send(
+                    "El servidor no estuvo en línea tras "
+                    f"{int(self.config.start_timeout)} segundos. "
+                    "Revisa la consola de Aternos."
+                )
+        except Exception as exc:
+            logger.exception("Error al iniciar el servidor")
+            await message.channel.send(
+                f"No se pudo iniciar el servidor: {exc}"
+            )
+        finally:
+            self._operation_lock.release()
+
+    async def _handle_stop(self, message):
+        if self._operation_lock.locked():
+            await message.channel.send("Ya hay una operación en curso.")
+            return
+        await self._operation_lock.acquire()
+        try:
+            server = await self.get_server()
+            await asyncio.to_thread(server.stop)
+            await message.channel.send("Servidor detenido.")
+        except Exception as exc:
+            logger.exception("Error al detener el servidor")
+            await message.channel.send(
+                f"No se pudo detener el servidor: {exc}"
+            )
+        finally:
+            self._operation_lock.release()
+
+
+def main() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        config = load_config(os.environ)
+    except ValueError as exc:
+        raise SystemExit(f"Error de configuración: {exc}") from None
+
+    bot = AternosDiscordBot(config)
+    bot.run(config.discord_token)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,3 +1,5 @@
 .env
 .sass-cache
 .DS_store
+.superpowers/
+__pycache__/
