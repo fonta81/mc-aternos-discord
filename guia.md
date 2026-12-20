@@ -13,7 +13,7 @@
 
 ## 2. Preparar el entorno
 
-Necesitas **Python 3.11** (no 3.12+, por `python-aternos 3.0.6`):
+Necesitas **Python 3.11** (no 3.12+, por `lxml 4.9.2` y `Js2Py 0.74`):
 
 ```bash
 cd /home/mteo/Documentos/01-proyectos_personales/Py/Discord

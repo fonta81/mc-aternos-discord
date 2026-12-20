@@ -4,7 +4,7 @@ Bot de Discord que inicia, detiene y comprueba un servidor de Minecraft alojado 
 
 ## Requisitos
 
-- Python **3.11** (el proyecto fija `python-3.11.9` en `runtime.txt`; `python-aternos 3.0.6` depende de versiones de `lxml` y `websockets` compatibles con 3.11, no con 3.12 o posteriores).
+- Python **3.11.9** (fijado en `runtime.txt` y `.python-version`; no uses Python 3.12 o posterior, porque las versiones fijadas de `lxml` y `Js2Py` no instalan en versiones más nuevas).
 - Una cuenta de Aternos con un servidor.
 - Una aplicación de bot en Discord.
 
@@ -21,6 +21,8 @@ Bot de Discord que inicia, detiene y comprueba un servidor de Minecraft alojado 
 python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+python -m pip check
+python -m unittest discover -s tests -v
 ```
 
 ## Configuración
@@ -53,6 +55,8 @@ python aternos_server_bot.py
 
 Si falta una variable obligatoria o un valor numérico no es un número positivo, el bot termina al arrancar con un mensaje de configuración claro.
 
+El bot usa la API actual de Aternos mediante `aternos_client.py` (login JSON con cabecera `X-Ajax-Token`). Al iniciar sesión guarda la cookie en `~/.aternos_session` (permisos `600`) para reutilizarla y no repetir el login en cada arranque. Si Aternos muestra un captcha hCaptcha tras varios intentos fallidos, espera unos minutos e inténtalo de nuevo.
+
 ## Comandos
 
 El bot solo responde en el canal configurado (`bot-cmnds` por defecto); ignora mensajes directos, mensajes de otros bots y mensajes de otros canales.
@@ -81,9 +85,9 @@ worker: python aternos_server_bot.py
 
 Configura las variables de entorno en el panel del proveedor (no subas `.env` al repositorio).
 
-- **Railway**: crea un proyecto desde el repositorio, deja que use el `Procfile` y añade las variables en **Variables**. Asegúrate de usar Python 3.11 (`runtime.txt` / `.python-version`).
+- **Railway**: crea un proyecto desde el repositorio, deja que use el `Procfile` y añade las variables en **Variables**. Asegúrate de usar Python 3.11.9 (`runtime.txt` / `.python-version`).
 - **Render**: crea un **Background Worker** con build `pip install -r requirements.txt`, start `python aternos_server_bot.py` y define `PYTHON_VERSION=3.11.9` junto con las demás variables.
-- **VPS**: clona el repositorio, crea un entorno virtual con Python 3.11, instala `requirements.txt`, exporta las variables (o cárgalas desde un archivo de entorno) y ejecuta el proceso con systemd, supervisor o tmux.
+- **VPS**: clona el repositorio, crea un entorno virtual con Python 3.11.9, instala `requirements.txt`, exporta las variables (o cárgalas desde un archivo de entorno) y ejecuta el proceso con systemd, supervisor o tmux.
 
 ## Prueba manual
 

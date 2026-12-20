@@ -2,4 +2,6 @@
 .sass-cache
 .DS_store
 .superpowers/
+.docs/
 __pycache__/
+/.venv
