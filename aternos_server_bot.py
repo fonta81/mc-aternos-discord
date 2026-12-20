@@ -22,7 +22,8 @@ ensure_python_311(sys.version_info[:3])
 
 import discord
 from mcstatus import JavaServer
-from python_aternos import Client
+
+from aternos_client import Client
 
 logger = logging.getLogger(__name__)
 

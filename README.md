@@ -4,7 +4,7 @@ Bot de Discord que inicia, detiene y comprueba un servidor de Minecraft alojado 
 
 ## Requisitos
 
-- Python **3.11.9** (fijado en `runtime.txt` y `.python-version`; no uses Python 3.12 o posterior, porque `python-aternos 3.0.6` depende de versiones antiguas de `lxml`, `websockets` y `Js2Py`).
+- Python **3.11.9** (fijado en `runtime.txt` y `.python-version`; no uses Python 3.12 o posterior, porque las versiones fijadas de `lxml` y `Js2Py` no instalan en versiones más nuevas).
 - Una cuenta de Aternos con un servidor.
 - Una aplicación de bot en Discord.
 
@@ -54,6 +54,8 @@ python aternos_server_bot.py
 | `PING_TIMEOUT_SECONDS` | No | `5` | Timeout de cada ping al servidor. |
 
 Si falta una variable obligatoria o un valor numérico no es un número positivo, el bot termina al arrancar con un mensaje de configuración claro.
+
+El bot usa la API actual de Aternos mediante `aternos_client.py` (login JSON con cabecera `X-Ajax-Token`). Al iniciar sesión guarda la cookie en `~/.aternos_session` (permisos `600`) para reutilizarla y no repetir el login en cada arranque. Si Aternos muestra un captcha hCaptcha tras varios intentos fallidos, espera unos minutos e inténtalo de nuevo.
 
 ## Comandos
 

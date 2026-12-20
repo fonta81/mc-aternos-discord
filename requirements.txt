@@ -1,6 +1,5 @@
 discord.py==2.7.1
-python-aternos==3.0.6
+cloudscraper==1.2.71
 mcstatus==15.0.1
 lxml==4.9.2
 Js2Py==0.74
-websockets==11.0.3
