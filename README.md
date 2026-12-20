@@ -52,6 +52,7 @@ python aternos_server_bot.py
 | `START_TIMEOUT_SECONDS` | No | `600` | Segundos máximos de espera a que el servidor responda tras `?server_start`. |
 | `STATUS_POLL_INTERVAL_SECONDS` | No | `5` | Segundos entre intentos de ping durante el arranque. |
 | `PING_TIMEOUT_SECONDS` | No | `5` | Timeout de cada ping al servidor. |
+| `ATERNOS_SESSION_FILE` | No | `~/.aternos_session` | Ruta del archivo donde se guarda la cookie de sesión de Aternos (en hosting conviene usar `./.aternos_session`). |
 
 Si falta una variable obligatoria o un valor numérico no es un número positivo, el bot termina al arrancar con un mensaje de configuración claro.
 
