@@ -45,15 +45,15 @@
 - `async start_and_wait(server, address: str, *, timeout: float, poll_interval: float, ping_timeout: float) -> bool`: abre `server.wss(autoconfirm=True)`, `await wss.connect()`, `await asyncio.to_thread(server.start)`, sondea `ping_server` hasta timeout, cierra `wss` en `finally`.
 - Constantes de entorno y defaults.
 
-- [ ] **Step 1: Escribir tests fallidos** en `tests/test_bot.py` usando `unittest.IsolatedAsyncioTestCase` para:
+- [x] **Step 1: Escribir tests fallidos** en `tests/test_bot.py` usando `unittest.IsolatedAsyncioTestCase` para:
   - `load_config` feliz con defaults y normalización (`https://Mi-Servidor.aternos.me:1234/` -> `mi-servidor.aternos.me`).
   - `load_config` falla con mensaje claro si falta obligatoria y si timeout no es número positivo.
   - `find_server` elige el servidor cuyo `domain` coincide y falla listando dominios si no hay match.
   - `start_and_wait` devuelve `True` al primer ping online, `False` al agotar timeout, y llama `wss.close()` aunque `server.start` lance.
-- [ ] **Step 2: Ejecutar tests y ver fallo** (`python -m unittest discover -s tests -v`) por módulo inexistente/funciones faltantes.
-- [ ] **Step 3: Implementar** `aternos_server_bot.py` con config, discover, ping y start/wait; sin código Discord todavía salvo imports necesarios.
-- [ ] **Step 4: Ejecutar tests** y ver todos PASS.
-- [ ] **Step 5: Commit** (`feat: migrate config and aternos server control`).
+- [x] **Step 2: Ejecutar tests y ver fallo** (`python -m unittest discover -s tests -v`) por módulo inexistente/funciones faltantes.
+- [x] **Step 3: Implementar** `aternos_server_bot.py` con config, discover, ping y start/wait; sin código Discord todavía salvo imports necesarios.
+- [x] **Step 4: Ejecutar tests** y ver todos PASS.
+- [x] **Step 5: Commit** (`feat: migrate config and aternos server control`).
 
 ### Task 2: Cliente de Discord y comandos
 
@@ -70,11 +70,11 @@
 - `main() -> None`: carga config con `os.environ`, crea bot y llama `bot.run(config.discord_token)`.
 - `if __name__ == "__main__": main()`.
 
-- [ ] **Step 1: Añadir tests** de que importar el módulo sin env no falla y de que `main` no se ejecuta al importar.
-- [ ] **Step 2: Ejecutar tests** y ver PASS/fallo esperado.
-- [ ] **Step 3: Implementar** cliente, intents (`default()` + `message_content=True`), filtro de bots/MD/canal, respuestas y manejo de errores; usar `asyncio.to_thread` para `server.stop`; mensajes inicial/final en start; `logging` básico.
-- [ ] **Step 4: Ejecutar** `python -m py_compile aternos_server_bot.py` y tests.
-- [ ] **Step 5: Commit** (`feat: update discord bot commands for discord.py 2`).
+- [x] **Step 1: Añadir tests** de que importar el módulo sin env no falla y de que `main` no se ejecuta al importar.
+- [x] **Step 2: Ejecutar tests** y ver PASS/fallo esperado.
+- [x] **Step 3: Implementar** cliente, intents (`default()` + `message_content=True`), filtro de bots/MD/canal, respuestas y manejo de errores; usar `asyncio.to_thread` para `server.stop`; mensajes inicial/final en start; `logging` básico.
+- [x] **Step 4: Ejecutar** `python -m py_compile aternos_server_bot.py` y tests.
+- [x] **Step 5: Commit** (`feat: update discord bot commands for discord.py 2`).
 
 ### Task 3: Dependencias, despliegue y documentación
 
@@ -83,18 +83,18 @@
 - Create: `.env.example`
 - Delete: `app.json`
 
-- [ ] **Step 1: Actualizar** `requirements.txt` (fijar solo dependencias directas y compatibles: `discord.py>=2.7,<3`, `python-aternos==3.0.6`, `mcstatus>=15,<16`), `runtime.txt` (`python-3.11.9`), `Procfile` (`worker: python aternos_server_bot.py`).
-- [ ] **Step 2: Crear** `.env.example` con todas las variables y defaults; borrar `app.json`.
-- [ ] **Step 3: Reescribir README** en español con requisitos (Python 3.11, Message Content Intent en Discord Developer Portal), instalación, variables, comandos, canal, despliegue Railway/Render/VPS y prueba manual; quitar Heroku y referencias al repo original que ya no aplican.
-- [ ] **Step 4: Verificar** con `grep` que no queden secretos de ejemplo reales, `bepis_bot.py`, `paste-your-token-here` ni deploy de Heroku activo.
-- [ ] **Step 5: Commit** (`docs: update deployment and setup instructions`).
+- [x] **Step 1: Actualizar** `requirements.txt` (fijar solo dependencias directas y compatibles: `discord.py>=2.7,<3`, `python-aternos==3.0.6`, `mcstatus>=15,<16`), `runtime.txt` (`python-3.11.9`), `Procfile` (`worker: python aternos_server_bot.py`).
+- [x] **Step 2: Crear** `.env.example` con todas las variables y defaults; borrar `app.json`.
+- [x] **Step 3: Reescribir README** en español con requisitos (Python 3.11, Message Content Intent en Discord Developer Portal), instalación, variables, comandos, canal, despliegue Railway/Render/VPS y prueba manual; quitar Heroku y referencias al repo original que ya no aplican.
+- [x] **Step 4: Verificar** con `grep` que no queden secretos de ejemplo reales, `bepis_bot.py`, `paste-your-token-here` ni deploy de Heroku activo.
+- [x] **Step 5: Commit** (`docs: update deployment and setup instructions`).
 
 ### Task 4: Verificación integral
 
 **Files:** ninguno nuevo.
 
-- [ ] **Step 1: Crear venv Python 3.11 e instalar** `requirements.txt` (usar Python 3.11 real; en esta máquina instalar/obtener 3.11 si hace falta).
-- [ ] **Step 2: Ejecutar** `python -m unittest discover -s tests -v`, `python -m py_compile aternos_server_bot.py` y `python -c "import aternos_server_bot"` sin variables de entorno.
-- [ ] **Step 3: Arrancar sin env** y confirmar que falla limpiamente con mensaje de configuración faltante.
-- [ ] **Step 4: Revisar** `git diff` final y estado limpio tras commit.
-- [ ] **Step 5: Commit** si hubo ajustes de verificación (`fix: ...`) o actualizar plan checkboxes.
+- [x] **Step 1: Crear venv Python 3.11 e instalar** `requirements.txt` (usar Python 3.11 real; en esta máquina instalar/obtener 3.11 si hace falta).
+- [x] **Step 2: Ejecutar** `python -m unittest discover -s tests -v`, `python -m py_compile aternos_server_bot.py` y `python -c "import aternos_server_bot"` sin variables de entorno.
+- [x] **Step 3: Arrancar sin env** y confirmar que falla limpiamente con mensaje de configuración faltante.
+- [x] **Step 4: Revisar** `git diff` final y estado limpio tras commit.
+- [x] **Step 5: Commit** si hubo ajustes de verificación (`fix: ...`) o actualizar plan checkboxes.
