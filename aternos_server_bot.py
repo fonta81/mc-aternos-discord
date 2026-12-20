@@ -1,54 +1,158 @@
-import discord
-import os
-from python_aternos import Client
-import time
+"""Bot de Discord para iniciar y detener un servidor de Aternos."""
 
-TOKEN = 'paste-your-token-here'
+import asyncio
+import logging
+import math
+from dataclasses import dataclass
+from typing import Mapping
 
-client = discord.Client()
+from mcstatus import JavaServer
 
-aternos = Client('your-aternos-username', password='your-aternos-password')
+logger = logging.getLogger(__name__)
 
-atservers = aternos.servers
+DEFAULT_CHANNEL_NAME = "bot-cmnds"
+DEFAULT_START_TIMEOUT = 600.0
+DEFAULT_POLL_INTERVAL = 5.0
+DEFAULT_PING_TIMEOUT = 5.0
 
-myserv = atservers[0]
+REQUIRED_ENV_VARS = (
+    "DISCORD_TOKEN",
+    "ATERNOS_USERNAME",
+    "ATERNOS_PASSWORD",
+    "ATERNOS_SERVER_NAME",
+)
 
-@client.event
-async def on_ready():
-    print('we have logged in a {0.user}'.format(client))
+
+@dataclass(frozen=True)
+class Config:
+    discord_token: str
+    aternos_username: str
+    aternos_password: str
+    server_name: str
+    channel_name: str = DEFAULT_CHANNEL_NAME
+    start_timeout: float = DEFAULT_START_TIMEOUT
+    poll_interval: float = DEFAULT_POLL_INTERVAL
+    ping_timeout: float = DEFAULT_PING_TIMEOUT
 
 
-@client.event
-async def on_message(message):
-    username = str(message.author).split('#')[0]
-    user_message = str(message.content)
-    channel = str(message.channel.name)
-    print(f'{username}: {user_message} ({channel})')
+def normalize_server_name(value: str) -> str:
+    """Normaliza un dominio de Aternos a `host` en minúsculas."""
+    host = value.strip().lower()
+    if "://" in host:
+        host = host.split("://", 1)[1]
+    host = host.split("/", 1)[0]
+    if ":" in host:
+        host = host.split(":", 1)[0]
+    return host.rstrip(".")
 
-    if message.author == client.user:
-        return
 
-    if message.channel.name == 'bot-cmnds':
-        if user_message.lower() == '?hello':
-            await message.channel.send(f'Hello {username}!')
-            return
+def _positive_float(env: Mapping[str, str], name: str, default: float) -> float:
+    raw = env.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        raise ValueError(f"{name} debe ser un número positivo") from None
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"{name} debe ser un número positivo")
+    return value
 
-    if message.channel.name == 'bot-cmnds':
-        if user_message.lower() == '?server_start':
-          myserv.start()
-          while True:
-            ping = str(os.popen('mcstatus yourservername.aternos.me status | grep description').read())
-            if "offline" in ping:
-              time.sleep(1)
-            else:
-              break
-          await message.channel.send("server is now alive!!! you can join in 2-3 minutes by pasting ||yourservername.aternos.me:serverport|| in the server address.")
-          return
 
-    if message.channel.name == 'bot-cmnds':
-        if user_message.lower() == '?server_stop':
-          myserv.stop()
-          await message.channel.send(f'server stopped')
-          return
+def load_config(environ: Mapping[str, str]) -> Config:
+    """Lee y valida la configuración desde variables de entorno."""
+    missing = [
+        name
+        for name in REQUIRED_ENV_VARS
+        if not environ.get(name, "").strip()
+    ]
+    if missing:
+        raise ValueError(
+            "Faltan variables de entorno obligatorias: "
+            + ", ".join(missing)
+        )
 
-client.run(TOKEN)
+    server_name = normalize_server_name(environ["ATERNOS_SERVER_NAME"])
+    if not server_name:
+        raise ValueError("ATERNOS_SERVER_NAME no es un dominio válido")
+
+    channel_name = (
+        environ.get("CHANNEL_NAME", DEFAULT_CHANNEL_NAME).strip()
+        or DEFAULT_CHANNEL_NAME
+    )
+
+    return Config(
+        discord_token=environ["DISCORD_TOKEN"].strip(),
+        aternos_username=environ["ATERNOS_USERNAME"].strip(),
+        aternos_password=environ["ATERNOS_PASSWORD"],
+        server_name=server_name,
+        channel_name=channel_name,
+        start_timeout=_positive_float(
+            environ, "START_TIMEOUT_SECONDS", DEFAULT_START_TIMEOUT
+        ),
+        poll_interval=_positive_float(
+            environ, "STATUS_POLL_INTERVAL_SECONDS", DEFAULT_POLL_INTERVAL
+        ),
+        ping_timeout=_positive_float(
+            environ, "PING_TIMEOUT_SECONDS", DEFAULT_PING_TIMEOUT
+        ),
+    )
+
+
+def find_server(client, server_name: str):
+    """Selecciona el servidor de Aternos cuyo dominio coincide."""
+    target = normalize_server_name(server_name)
+    servers = client.account.list_servers()
+    if not servers:
+        raise RuntimeError("La cuenta de Aternos no tiene servidores")
+
+    domains = []
+    for server in servers:
+        server.fetch()
+        domain = normalize_server_name(server.domain)
+        domains.append(domain)
+        if domain == target:
+            return server
+
+    raise RuntimeError(
+        f"No se encontró el servidor '{target}'. "
+        f"Dominios disponibles: {', '.join(domains)}"
+    )
+
+
+async def ping_server(address: str, timeout: float) -> bool:
+    """Comprueba si el servidor de Minecraft responde."""
+    try:
+        server = await asyncio.to_thread(JavaServer.lookup, address, timeout)
+        await server.async_status()
+        return True
+    except Exception as exc:  # mcstatus lanza varios tipos de error de red
+        logger.debug("Ping fallido a %s: %s", address, exc)
+        return False
+
+
+async def start_and_wait(
+    server,
+    address: str,
+    *,
+    timeout: float,
+    poll_interval: float,
+    ping_timeout: float,
+) -> bool:
+    """Inicia el servidor y espera hasta que responda o venza el timeout."""
+    wss = server.wss(autoconfirm=True)
+    await wss.connect()
+    try:
+        await asyncio.to_thread(server.start)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout
+        while loop.time() < deadline:
+            if await ping_server(address, ping_timeout):
+                return True
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(poll_interval, remaining))
+        return False
+    finally:
+        await wss.close()
