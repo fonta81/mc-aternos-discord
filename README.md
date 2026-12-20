@@ -1,65 +1,93 @@
-# MC Aternos discord bot
-## Overview
-i am assuming if you are gonna use this repo , you already have a mc aternos server or you know about mc aternos.
-This is a discord bot which can start or stop your minecraft aternos server by using customisable commands.
-The main purpose behind making this script was so that my friends can start or stop our smp minecraft server right from discord without me logging into my aternos account and starting it manually everytime.
+# Bot de Discord para Aternos
 
-## Installation
+Bot de Discord que inicia, detiene y comprueba un servidor de Minecraft alojado en Aternos desde un canal del servidor, sin tener que entrar a la web de Aternos. Conserva los comandos originales (`?hello`, `?server_start`, `?server_stop`) y la configuración mediante variables de entorno.
 
->intended to be used on vps but its your choice. 
+## Requisitos
 
-- `git clone https://github.com/Pyr0sec/mc-aternos-discord.git`
-- `cd mc-aternos-discord`
-- `pip install -r requirements.txt`
+- Python **3.11** (el proyecto fija `python-3.11.9` en `runtime.txt`; `python-aternos 3.0.6` depende de versiones de `lxml` y `websockets` compatibles con 3.11, no con 3.12 o posteriores).
+- Una cuenta de Aternos con un servidor.
+- Una aplicación de bot en Discord.
 
-Now, the installation is done we need to setup a bot account in discord developer portal so you can connect this code with discord.
+## Configurar el bot en Discord
 
-## Setting up a bot account in discord developer portal
-Instead of me explaining it here in text you should watch this portion of the video, which guides you in depth on how to setup a bot account in discord developer portal.
+1. Entra al [Discord Developer Portal](https://discord.com/developers/applications) y crea una aplicación.
+2. En la sección **Bot**, copia el token (se usará como `DISCORD_TOKEN`).
+3. En **Privileged Gateway Intents**, activa **Message Content Intent**. El bot lo declara en el código, pero debe estar habilitado también en el portal; si no, no recibirá el contenido de los mensajes.
+4. Invita el bot a tu servidor desde **OAuth2 > URL Generator**, con el scope `bot` y los permisos necesarios para ver canales, leer historial y enviar mensajes.
 
-URL: https://www.youtube.com/watch?v=fU-kWx-OYvE?t=68
+## Instalación
 
-Timestamp: (1:08 to 4:39)
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
 
-Now that this is done, we need to configure the code according to our details before actually starting the bot.
+## Configuración
 
-## Configuration
-- Now, open the code in an editor of your choice (preferably one which shows line number like sublime text or you can fork this repo and use the inbuilt github editor)
-- In **line 6**, replace `paste-your-token-here` with your token which you copied from discord developer portal.
-- In **line 10** replace `your-aternos-username` with your aternos account username and `your-aternos-password` with your aternos account password.
-- In **line 40** replace `yourservername.aternos.me` with your aternos server name which you can find in your aternos dashboard page.
-	eg: `testserver.aternos.me`
-- In **line 45** replace `yourservername.aternos.me:serverport` with your aternos server name with the port number which you can find in your aternos dashboard.
-	eg:`testserver.aternos.me:62810`
+Copia `.env.example` a `.env` y rellena los valores:
 
-## Commands
->Note(VERY IMPORTANT): this bot will only work in a channel with the name `bot-cmnds` , yea so you need to make a new channel named `bot-cmnds` and send commands there only.
->sorry for this but i made this script specifically for my server and i am too lazy to change it now so you can customize it your way if u want.
+```bash
+cp .env.example .env
+```
 
-- `?server_start` --> to start minecraft server 
-- `?server_stop` --> to stop minecraft server
+El bot lee las variables del entorno del proceso; no carga `.env` automáticamente. Para ejecutarlo en local puedes exportarlas así:
 
-## Deploy on Heroku (free ($0/month) dyno)
-Best solution might be to host this bot on herokuapp. so you need to follow these steps.
-- Fork this repository.
-- Complete the [Setting up a bot account in discord developer portal](#setting-up-a-bot-account-in-discord-developer-portal) and [Configuration](#configuration) steps.
-- [Sign up to Heroku](https://signup.heroku.com/) and [log in to your account](https://id.heroku.com/login).
-- Click the button below and follow the instructions.
+```bash
+set -a
+source .env
+set +a
+python aternos_server_bot.py
+```
 
-[![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/Pyr0sec/mc-aternos-discord)
+| Variable | Obligatoria | Valor por defecto | Descripción |
+| --- | --- | --- | --- |
+| `DISCORD_TOKEN` | Sí | — | Token del bot de Discord. |
+| `ATERNOS_USERNAME` | Sí | — | Usuario de Aternos. |
+| `ATERNOS_PASSWORD` | Sí | — | Contraseña de Aternos. |
+| `ATERNOS_SERVER_NAME` | Sí | — | Dominio del servidor en Aternos (p. ej. `mi-servidor.aternos.me`, no el nombre visible). Se normaliza a minúsculas y se ignoran esquema, puerto y ruta. |
+| `CHANNEL_NAME` | No | `bot-cmnds` | Nombre del canal donde el bot escucha los comandos. |
+| `START_TIMEOUT_SECONDS` | No | `600` | Segundos máximos de espera a que el servidor responda tras `?server_start`. |
+| `STATUS_POLL_INTERVAL_SECONDS` | No | `5` | Segundos entre intentos de ping durante el arranque. |
+| `PING_TIMEOUT_SECONDS` | No | `5` | Timeout de cada ping al servidor. |
 
-## Screenshots
-![Pasted image 20220609232650](https://user-images.githubusercontent.com/74669749/172929877-c63d9474-d569-4757-b0b3-0f5445a39474.png)
+Si falta una variable obligatoria o un valor numérico no es un número positivo, el bot termina al arrancar con un mensaje de configuración claro.
 
-![Pasted image 20220609233552](https://user-images.githubusercontent.com/74669749/172929923-153affbb-5041-45c5-90ce-32e3881aaef9.png)
+## Comandos
 
-> Note: when you send the command `?server_start` it may take a few minutes for the server to actually start because aternos is a free service so it usually puts you up in a queue and then you have 5 minutes to join until the server stops automatically.
-> so you should usually wait for 2-3 minutes after the command and then join your minecraft server.
+El bot solo responde en el canal configurado (`bot-cmnds` por defecto); ignora mensajes directos, mensajes de otros bots y mensajes de otros canales.
 
-Hope this helps ❤
+- `?hello`: responde con un saludo para comprobar que el bot está conectado.
+- `?server_start`: inicia el servidor y espera hasta que responda o venza `START_TIMEOUT_SECONDS`, informando del resultado en el canal.
+- `?server_stop`: detiene el servidor.
 
-Open to any suggestions 😊
+Solo se atiende una operación de arranque/parada a la vez; si llega otro comando mientras hay una en curso, el bot responde que ya hay una operación en curso. El servidor se selecciona comparando su dominio con `ATERNOS_SERVER_NAME`; si no coincide con ninguno de la cuenta, el error lista los dominios disponibles.
 
-Just message me [@Pyr0sec](https://twitter.com/Pyr0sec) 🐤
+> Nota: Aternos es un servicio gratuito y el arranque puede tardar varios minutos en cola. Tras iniciar, el servidor suele tener una ventana limitada para conectarse antes de detenerse automáticamente.
 
-[!["Support a caffeine addict"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/Pyrosec)
+## Ejecución local
+
+```bash
+python aternos_server_bot.py
+```
+
+## Despliegue
+
+El `Procfile` define el proceso worker:
+
+```text
+worker: python aternos_server_bot.py
+```
+
+Configura las variables de entorno en el panel del proveedor (no subas `.env` al repositorio).
+
+- **Railway**: crea un proyecto desde el repositorio, deja que use el `Procfile` y añade las variables en **Variables**. Asegúrate de usar Python 3.11 (`runtime.txt` / `.python-version`).
+- **Render**: crea un **Background Worker** con build `pip install -r requirements.txt`, start `python aternos_server_bot.py` y define `PYTHON_VERSION=3.11.9` junto con las demás variables.
+- **VPS**: clona el repositorio, crea un entorno virtual con Python 3.11, instala `requirements.txt`, exporta las variables (o cárgalas desde un archivo de entorno) y ejecuta el proceso con systemd, supervisor o tmux.
+
+## Prueba manual
+
+1. Configura las variables de entorno y arranca el bot; en los logs debe aparecer el usuario con el que se conectó (`Bot conectado como ...`).
+2. En el canal configurado envía `?hello` y comprueba que responde.
+3. Envía `?server_start`; el bot avisa del inicio y, cuando el servidor responde, indica la dirección para conectarse. Si no llega a estar en línea, avisa tras el timeout.
+4. Envía `?server_stop` y comprueba que el servidor se detiene.
