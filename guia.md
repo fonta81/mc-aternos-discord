@@ -66,3 +66,8 @@ En el canal `#bot-cmnds`:
 3. `?server_stop` → detiene el servidor.
 
 Solo responde en ese canal y a una operación de arranque/parada a la vez; si mandas otro comando mientras hay una en curso, avisa de que ya hay una operación en curso.
+
+# Servicios recomendados para hostear
+
+- Bot-Hosting.net
+- Wispbyte
