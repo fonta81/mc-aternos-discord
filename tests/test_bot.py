@@ -6,6 +6,17 @@ from unittest.mock import AsyncMock, Mock, patch
 import aternos_server_bot as bot
 
 
+class RuntimeCompatibilityTests(unittest.TestCase):
+    def test_accepts_python_311(self):
+        bot.ensure_python_311((3, 11, 9))
+
+    def test_rejects_other_python_versions(self):
+        for version in ((3, 10, 14), (3, 12, 0), (3, 15, 3)):
+            with self.subTest(version=version):
+                with self.assertRaisesRegex(RuntimeError, "Python 3.11"):
+                    bot.ensure_python_311(version)
+
+
 class ConfigTests(unittest.TestCase):
     def base_env(self):
         return {

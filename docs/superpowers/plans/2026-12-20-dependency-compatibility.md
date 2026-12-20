@@ -288,3 +288,49 @@ Expected: only `.python-version`, `requirements.txt`, `runtime.txt`, and `README
 - [ ] **Step 5: Commit the final verification state if the fix added source changes**
 
 Only create a source change commit if Task 4 found a real source incompatibility. Use a focused commit naming the compatibility fix.
+
+### Task 5: Reject Unsupported Python Versions Clearly
+
+**Files:**
+- Modify: `aternos_server_bot.py`
+- Test: `tests/test_bot.py`
+
+**Interfaces:**
+- Consumes: the Python 3.11 runtime decision from Tasks 1–3
+- Produces: `ensure_python_311(version: tuple[int, int, int]) -> None`, called before importing third-party dependencies
+
+- [ ] **Step 1: Write tests for supported and unsupported interpreter versions**
+
+Add `RuntimeCompatibilityTests` that verifies Python 3.11.9 is accepted and Python 3.10, 3.12, and 3.15 raise a `RuntimeError` containing `Python 3.11`.
+
+- [ ] **Step 2: Run the tests and verify they fail because the guard is missing**
+
+Run:
+
+```bash
+.venv/bin/python -m unittest tests.test_bot.RuntimeCompatibilityTests -v
+```
+
+Expected: both tests fail because `ensure_python_311` does not exist.
+
+- [ ] **Step 3: Implement the guard before third-party imports**
+
+Define `ensure_python_311(version: tuple[int, int, int]) -> None` in `aternos_server_bot.py`. It must raise a clear `RuntimeError` unless the major/minor pair is `(3, 11)`. Call it with `sys.version_info[:3]` before importing `discord`, `mcstatus`, or `python_aternos`.
+
+- [ ] **Step 4: Verify the guard and existing suite**
+
+Run the targeted test above, then:
+
+```bash
+.venv/bin/python -m unittest discover -s tests -v
+```
+
+Expected: both guard tests and all existing tests pass. Also verify that `/usr/bin/python3.15 -c 'import aternos_server_bot'` exits nonzero and reports the clear Python 3.11 requirement before any dependency import error.
+
+- [ ] **Step 5: Commit the guard**
+
+```bash
+git add aternos_server_bot.py tests/test_bot.py docs/superpowers/plans/2026-12-20-dependency-compatibility.md
+git diff --cached --check
+git commit -m "Fail clearly on unsupported Python versions"
+```

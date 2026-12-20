@@ -4,8 +4,21 @@ import asyncio
 import logging
 import math
 import os
+import sys
 from dataclasses import dataclass
 from typing import Mapping
+
+
+def ensure_python_311(version: tuple[int, int, int]) -> None:
+    """Rechaza runtimes que no sean Python 3.11 antes de importar dependencias."""
+    if version[:2] != (3, 11):
+        raise RuntimeError(
+            "Este bot requiere Python 3.11; "
+            f"se detectó {version[0]}.{version[1]}.{version[2]}"
+        )
+
+
+ensure_python_311(sys.version_info[:3])
 
 import discord
 from mcstatus import JavaServer
