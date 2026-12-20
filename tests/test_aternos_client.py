@@ -135,6 +135,23 @@ class ServerTests(unittest.TestCase):
 
         server.confirm_queue.assert_not_called()
 
+    def test_is_online_reflects_aternos_status(self):
+        server = self.make_server()
+        server._info = {"status": 2, "class": "loading", "lang": "starting"}
+        self.assertFalse(server.is_online)
+
+        server._info = {"status": 1, "class": "loading", "lang": "loading"}
+        self.assertTrue(server.is_online)
+
+        server._info = {"status": 0, "class": "online", "lang": "offline"}
+        self.assertTrue(server.is_online)
+
+        server._info = {"status": 0, "class": "offline", "lang": "online"}
+        self.assertTrue(server.is_online)
+
+        server._info = {"status": 0, "class": "offline", "lang": "offline"}
+        self.assertFalse(server.is_online)
+
 
 if __name__ == "__main__":
     unittest.main()

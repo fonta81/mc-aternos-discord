@@ -371,7 +371,7 @@ class QueueAutoConfirmer:
                 logger.info("Confirmando la cola de inicio en Aternos")
                 self._server.confirm_queue()
         except Exception as exc:  # el bucle no debe morir por un fallo puntual
-            logger.debug("No se pudo comprobar la cola de Aternos: %s", exc)
+            logger.warning("No se pudo comprobar la cola de Aternos: %s", exc)
 
     async def close(self) -> None:
         if self._task is not None:
@@ -427,6 +427,14 @@ class AternosServer:
     @property
     def status(self) -> str:
         return self._info.get("lang") or self._info.get("class", "")
+
+    @property
+    def is_online(self) -> bool:
+        return (
+            self._info.get("status") == 1
+            or self._info.get("class") == "online"
+            or self._info.get("lang") == "online"
+        )
 
     @property
     def queue_pending(self) -> bool:

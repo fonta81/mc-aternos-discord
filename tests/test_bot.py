@@ -208,6 +208,42 @@ class StartAndWaitTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(server.wss_obj.closed)
         ping.assert_not_awaited()
 
+    async def test_returns_true_when_aternos_reports_online_even_if_ping_fails(self):
+        server = FakeServer()
+        server.status = "online"
+        server.is_online = True
+        ping = AsyncMock(return_value=False)
+
+        with patch.object(bot, "ping_server", ping):
+            result = await bot.start_and_wait(
+                server,
+                "mi-servidor.aternos.me:0",
+                timeout=1,
+                poll_interval=0.01,
+                ping_timeout=0.5,
+            )
+
+        self.assertTrue(result)
+        self.assertTrue(server.wss_obj.closed)
+        ping.assert_not_awaited()
+
+    async def test_uses_updated_server_address_for_ping(self):
+        server = FakeServer()
+        server.address = "mi-servidor.aternos.me:45678"
+        ping = AsyncMock(return_value=True)
+
+        with patch.object(bot, "ping_server", ping):
+            result = await bot.start_and_wait(
+                server,
+                "mi-servidor.aternos.me:25565",
+                timeout=1,
+                poll_interval=0.01,
+                ping_timeout=0.5,
+            )
+
+        self.assertTrue(result)
+        ping.assert_awaited_with("mi-servidor.aternos.me:45678", 0.5)
+
 
 class FakeAuthor:
     def __init__(self, name, is_bot=False):

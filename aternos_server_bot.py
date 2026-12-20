@@ -163,8 +163,20 @@ async def start_and_wait(
         await asyncio.to_thread(server.start)
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout
+        last_status = None
         while loop.time() < deadline:
-            if await ping_server(address, ping_timeout):
+            current_status = getattr(server, "status", None)
+            if current_status and current_status != last_status:
+                logger.info("Estado de Aternos: %s", current_status)
+                last_status = current_status
+            current_address = getattr(server, "address", None) or address
+            if getattr(server, "is_online", False):
+                logger.info(
+                    "Aternos reporta el servidor en línea (%s)",
+                    current_address,
+                )
+                return True
+            if await ping_server(current_address, ping_timeout):
                 return True
             remaining = deadline - loop.time()
             if remaining <= 0:
