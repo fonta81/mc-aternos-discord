@@ -3,3 +3,4 @@
 .DS_store
 .superpowers/
 __pycache__/
+/.venv
