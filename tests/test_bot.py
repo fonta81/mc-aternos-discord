@@ -340,6 +340,37 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
             message.channel.send.await_args.args[0].lower(),
         )
 
+    async def test_failed_start_invalidates_cached_server(self):
+        discord_bot = self.make_bot()
+        first_server = SimpleNamespace(address="mi-servidor.aternos.me:25565")
+        second_server = SimpleNamespace(address="mi-servidor.aternos.me:25565")
+        factory = Mock(side_effect=[first_server, second_server])
+        start_wait = AsyncMock(side_effect=[RuntimeError("sesión expirada"), True])
+
+        with patch.object(bot, "create_aternos_server", factory):
+            with patch.object(bot, "start_and_wait", start_wait):
+                await discord_bot.on_message(FakeMessage("?server_start"))
+                await discord_bot.on_message(FakeMessage("?server_start"))
+
+        self.assertEqual(factory.call_count, 2)
+        self.assertIs(discord_bot._aternos_server, second_server)
+
+    async def test_failed_stop_invalidates_cached_server(self):
+        discord_bot = self.make_bot()
+        first_server = SimpleNamespace(
+            stop=Mock(side_effect=RuntimeError("sesión expirada"))
+        )
+        second_server = SimpleNamespace(stop=Mock())
+        factory = Mock(side_effect=[first_server, second_server])
+
+        with patch.object(bot, "create_aternos_server", factory):
+            await discord_bot.on_message(FakeMessage("?server_stop"))
+            await discord_bot.on_message(FakeMessage("?server_stop"))
+
+        self.assertEqual(factory.call_count, 2)
+        second_server.stop.assert_called_once()
+        self.assertIs(discord_bot._aternos_server, second_server)
+
     async def test_stop_command_stops_server(self):
         discord_bot = self.make_bot()
         server = SimpleNamespace(stop=Mock())

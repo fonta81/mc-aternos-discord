@@ -236,6 +236,7 @@ class AternosDiscordBot(discord.Client):
                     "Revisa la consola de Aternos."
                 )
         except Exception as exc:
+            self._aternos_server = None
             logger.exception("Error al iniciar el servidor")
             await message.channel.send(
                 f"No se pudo iniciar el servidor: {exc}"
@@ -253,6 +254,7 @@ class AternosDiscordBot(discord.Client):
             await asyncio.to_thread(server.stop)
             await message.channel.send("Servidor detenido.")
         except Exception as exc:
+            self._aternos_server = None
             logger.exception("Error al detener el servidor")
             await message.channel.send(
                 f"No se pudo detener el servidor: {exc}"

@@ -15,11 +15,12 @@ Migración del bot de Discord para Aternos completada (diseño **A, migración m
 - `a159564` — Task 2: cliente de Discord y comandos para discord.py 2
 - `06cdc6c` — Task 3: dependencias, despliegue y documentación (borrado `app.json`)
 - Step 5 de Task 4: plan marcado como completado y este estado actualizado
+- Fix de revisión final: invalidar el servidor cacheado al fallar `start`/`stop` para permitir reintento de login
 
 ## Verificación final
 
 Con Python 3.11.18 y `pip install -r requirements.txt`:
-- `python -m unittest discover -s tests -v` → 22 tests OK
+- `python -m unittest discover -s tests -v` → 24 tests OK (22 originales + 2 del fix de revisión)
 - `python -m py_compile aternos_server_bot.py` → OK
 - `python -c "import aternos_server_bot"` sin env → OK
 - `python aternos_server_bot.py` sin env → `Error de configuración: Faltan variables de entorno obligatorias: DISCORD_TOKEN, ATERNOS_USERNAME, ATERNOS_PASSWORD, ATERNOS_SERVER_NAME` (exit 1)
