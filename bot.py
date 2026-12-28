@@ -28,7 +28,7 @@ from client import Client
 
 logger = logging.getLogger(__name__)
 
-COMMAND_PREFIX = "?"
+COMMAND_PREFIX = "!"
 DEFAULT_CHANNEL_NAME = "bot-cmnds"
 DEFAULT_START_TIMEOUT = 600.0
 DEFAULT_POLL_INTERVAL = 5.0
