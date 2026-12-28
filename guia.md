@@ -64,6 +64,7 @@ En el canal `#bot-cmnds`:
 1. `?hello` → debe responder `Hello <tu-usuario>!`
 2. `?server_start` → inicia el servidor y avisa cuando responde o si vence el timeout (Aternos puede tardar varios minutos en cola).
 3. `?server_stop` → detiene el servidor.
+4. `?server_status` → indica si el servidor está encendido o apagado.
 
 Solo responde en ese canal y a una operación de arranque/parada a la vez; si mandas otro comando mientras hay una en curso, avisa de que ya hay una operación en curso.
 

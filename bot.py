@@ -198,10 +198,13 @@ def _command_prefix(_bot, message):
 
 def _is_exact_command(ctx: commands.Context) -> bool:
     command = ctx.command
-    return (
-        command is not None
-        and ctx.message.content.strip().lower() == f"?{command.name}"
-    )
+    if command is None:
+        return False
+    content = ctx.message.content.strip().lower()
+    expected = f"?{command.name}"
+    if content == expected:
+        return True
+    return bool(command.clean_params) and content.startswith(f"{expected} ")
 
 
 class AternosDiscordBot(commands.Bot):
@@ -315,6 +318,27 @@ class AternosDiscordBot(commands.Bot):
         finally:
             self._operation_lock.release()
 
+    async def _handle_status(self, message):
+        try:
+            server = await self.get_server()
+            fetch = getattr(server, "fetch", None)
+            if callable(fetch):
+                await asyncio.to_thread(fetch)
+            if getattr(server, "is_online", False):
+                address = getattr(server, "address", None)
+                location = f" en {address}" if address else ""
+                await message.channel.send(
+                    f"El servidor está encendido (en línea){location}."
+                )
+            else:
+                await message.channel.send("El servidor está apagado.")
+        except Exception as exc:
+            self._aternos_server = None
+            logger.exception("Error al consultar el estado del servidor")
+            await message.channel.send(
+                f"No se pudo consultar el estado del servidor: {exc}"
+            )
+
 
 class AternosCommands(commands.Cog):
     """Comandos de Discord que controlan el servidor de Aternos."""
@@ -334,6 +358,10 @@ class AternosCommands(commands.Cog):
     @commands.command()
     async def server_stop(self, ctx: commands.Context):
         await self.bot._handle_stop(ctx.message)
+
+    @commands.command()
+    async def server_status(self, ctx: commands.Context):
+        await self.bot._handle_status(ctx.message)
 
 
 def main() -> None:
