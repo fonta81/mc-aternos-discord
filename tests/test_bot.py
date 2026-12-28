@@ -300,7 +300,7 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             set(discord_bot.all_commands),
-            {"hello", "server_start", "server_stop", "pto"},
+            {"hello", "server_start", "server_stop", "server_status"},
         )
 
     async def test_commands_remain_case_insensitive_and_trim_whitespace(self):
@@ -308,6 +308,27 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
         message = FakeMessage("  ?HELLO  ")
 
         await self.process_message(discord_bot, message)
+
+        message.channel.send.assert_awaited_once_with("Hello Alice!")
+
+    async def test_command_prefix_constant_controls_command_parsing(self):
+        discord_bot = await self.make_bot()
+        old_message = FakeMessage("?hello")
+        new_message = FakeMessage("!hello")
+
+        with patch.object(bot, "COMMAND_PREFIX", "!"):
+            await self.process_message(discord_bot, old_message)
+            await self.process_message(discord_bot, new_message)
+
+        old_message.channel.send.assert_not_awaited()
+        new_message.channel.send.assert_awaited_once_with("Hello Alice!")
+
+    async def test_uppercase_command_prefix_matches_case_insensitively(self):
+        discord_bot = await self.make_bot()
+        message = FakeMessage("Abhello")
+
+        with patch.object(bot, "COMMAND_PREFIX", "Ab"):
+            await self.process_message(discord_bot, message)
 
         message.channel.send.assert_awaited_once_with("Hello Alice!")
 
@@ -397,22 +418,6 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
         await self.process_message(discord_bot, message)
 
         message.channel.send.assert_awaited_once_with("Hello Alice!")
-
-    async def test_pto_uses_author_when_no_username_is_given(self):
-        discord_bot = await self.make_bot()
-        message = FakeMessage("?pto")
-
-        await self.process_message(discord_bot, message)
-
-        message.channel.send.assert_awaited_once_with("ptos los de aqui Alice!")
-
-    async def test_pto_accepts_username_argument(self):
-        discord_bot = await self.make_bot()
-        message = FakeMessage("?pto Steve")
-
-        await self.process_message(discord_bot, message)
-
-        message.channel.send.assert_awaited_once_with("ptos los de aqui Steve!")
 
     async def test_ignores_bots_other_channels_and_dms(self):
         discord_bot = await self.make_bot()

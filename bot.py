@@ -28,6 +28,7 @@ from client import Client
 
 logger = logging.getLogger(__name__)
 
+COMMAND_PREFIX = "!"
 DEFAULT_CHANNEL_NAME = "bot-cmnds"
 DEFAULT_START_TIMEOUT = 600.0
 DEFAULT_POLL_INTERVAL = 5.0
@@ -193,7 +194,7 @@ def create_aternos_server(config: Config):
 def _command_prefix(_bot, message):
     content = message.content
     leading_whitespace = content[: len(content) - len(content.lstrip())]
-    return f"{leading_whitespace}?"
+    return f"{leading_whitespace}{COMMAND_PREFIX}"
 
 
 def _is_exact_command(ctx: commands.Context) -> bool:
@@ -201,7 +202,7 @@ def _is_exact_command(ctx: commands.Context) -> bool:
     if command is None:
         return False
     content = ctx.message.content.strip().lower()
-    expected = f"?{command.name}"
+    expected = f"{COMMAND_PREFIX}{command.name}".lower()
     if content == expected:
         return True
     return bool(command.clean_params) and content.startswith(f"{expected} ")
