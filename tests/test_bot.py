@@ -323,6 +323,15 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
         old_message.channel.send.assert_not_awaited()
         new_message.channel.send.assert_awaited_once_with("Hello Alice!")
 
+    async def test_uppercase_command_prefix_matches_case_insensitively(self):
+        discord_bot = await self.make_bot()
+        message = FakeMessage("Abhello")
+
+        with patch.object(bot, "COMMAND_PREFIX", "Ab"):
+            await self.process_message(discord_bot, message)
+
+        message.channel.send.assert_awaited_once_with("Hello Alice!")
+
     async def test_unknown_and_extra_argument_messages_are_ignored(self):
         discord_bot = await self.make_bot()
         messages = [

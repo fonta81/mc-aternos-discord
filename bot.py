@@ -202,7 +202,7 @@ def _is_exact_command(ctx: commands.Context) -> bool:
     if command is None:
         return False
     content = ctx.message.content.strip().lower()
-    expected = f"{COMMAND_PREFIX}{command.name}"
+    expected = f"{COMMAND_PREFIX}{command.name}".lower()
     if content == expected:
         return True
     return bool(command.clean_params) and content.startswith(f"{expected} ")
