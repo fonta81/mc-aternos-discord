@@ -311,6 +311,18 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
 
         message.channel.send.assert_awaited_once_with("Hello Alice!")
 
+    async def test_command_prefix_constant_controls_command_parsing(self):
+        discord_bot = await self.make_bot()
+        old_message = FakeMessage("?hello")
+        new_message = FakeMessage("!hello")
+
+        with patch.object(bot, "COMMAND_PREFIX", "!"):
+            await self.process_message(discord_bot, old_message)
+            await self.process_message(discord_bot, new_message)
+
+        old_message.channel.send.assert_not_awaited()
+        new_message.channel.send.assert_awaited_once_with("Hello Alice!")
+
     async def test_unknown_and_extra_argument_messages_are_ignored(self):
         discord_bot = await self.make_bot()
         messages = [
