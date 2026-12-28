@@ -300,7 +300,7 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(
             set(discord_bot.all_commands),
-            {"hello", "server_start", "server_stop"},
+            {"hello", "server_start", "server_stop", "pto"},
         )
 
     async def test_commands_remain_case_insensitive_and_trim_whitespace(self):
@@ -397,6 +397,22 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
         await self.process_message(discord_bot, message)
 
         message.channel.send.assert_awaited_once_with("Hello Alice!")
+
+    async def test_pto_uses_author_when_no_username_is_given(self):
+        discord_bot = await self.make_bot()
+        message = FakeMessage("?pto")
+
+        await self.process_message(discord_bot, message)
+
+        message.channel.send.assert_awaited_once_with("ptos los de aqui Alice!")
+
+    async def test_pto_accepts_username_argument(self):
+        discord_bot = await self.make_bot()
+        message = FakeMessage("?pto Steve")
+
+        await self.process_message(discord_bot, message)
+
+        message.channel.send.assert_awaited_once_with("ptos los de aqui Steve!")
 
     async def test_ignores_bots_other_channels_and_dms(self):
         discord_bot = await self.make_bot()

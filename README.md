@@ -65,6 +65,7 @@ El bot solo responde en el canal configurado (`bot-cmnds` por defecto); ignora m
 - `?hello`: responde con un saludo para comprobar que el bot está conectado.
 - `?server_start`: inicia el servidor y espera hasta que responda o venza `START_TIMEOUT_SECONDS`, informando del resultado en el canal.
 - `?server_stop`: detiene el servidor.
+- `?server_status`: comprueba si el servidor está encendido o apagado.
 
 Solo se atiende una operación de arranque/parada a la vez; si llega otro comando mientras hay una en curso, el bot responde que ya hay una operación en curso. El servidor se selecciona comparando su dominio con `ATERNOS_SERVER_NAME`; si no coincide con ninguno de la cuenta, el error lista los dominios disponibles.
 
